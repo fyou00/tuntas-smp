@@ -1,0 +1,12 @@
+.DS_Store
+.taste-skill/
+node_modules/
+.next/
+out/
+build/
+.vercel/
+.env
+.env.local
+.env.*.local
+*.log
+coverage/
