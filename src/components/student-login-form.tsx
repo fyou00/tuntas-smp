@@ -3,13 +3,16 @@
 import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BrandHeader } from "@/components/brand-header";
 import { Button } from "@/components/ui/button";
 
 export function StudentLoginForm() {
+  const router = useRouter();
   const [nis, setNis] = useState("");
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const pinRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const handleDigitChange = (index: number, raw: string) => {
@@ -48,7 +51,7 @@ export function StudentLoginForm() {
     pinRefs.current[focusIndex]?.focus();
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const pin = digits.join("");
     if (!nis.trim()) {
@@ -59,7 +62,30 @@ export function StudentLoginForm() {
       setErrorMessage("Lengkapi 6 digit PIN dari guru kelas.");
       return;
     }
-    setErrorMessage("Autentikasi server sedang disiapkan pada Slice 1.");
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+
+    try {
+      const response = await fetch("/api/auth/student/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nis: nis.trim(), pin }),
+      });
+
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) {
+        setErrorMessage(data?.error ?? "NIS atau PIN tidak sesuai.");
+        return;
+      }
+
+      router.push("/siswa");
+      router.refresh();
+    } catch {
+      setErrorMessage("Tidak dapat terhubung ke server. Periksa koneksi Anda.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -130,8 +156,14 @@ export function StudentLoginForm() {
             </p>
           )}
 
-          <Button type="submit" variant="primary" fullWidth className="min-h-[48px] mt-1">
-            Masuk ke akun siswa
+          <Button
+            type="submit"
+            variant="primary"
+            fullWidth
+            disabled={isSubmitting}
+            className="min-h-[48px] mt-1"
+          >
+            {isSubmitting ? "Memeriksa akun..." : "Masuk ke akun siswa"}
           </Button>
         </form>
       </div>
