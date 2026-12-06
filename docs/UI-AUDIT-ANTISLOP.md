@@ -71,6 +71,6 @@ Larangan    : Catatan meta-UX di dalam mockup, teks placeholder kurung siku, bad
 | **Sistem Warna** | Dark Slate `#0F172A` + Generic Blue `#2563EB` | `teal-on-paper` (`#f7f9f8`, `#ebf0ee`, `#06525c`) |
 | **Tipografi Minimum** | `10px` (badge/status) — `Helvetica Neue` | Ketat **`>= 13px`** — `Avenir Next` + `Menlo` tabular |
 | **Gaya Tombol** | 5 variasi warna tombol | 1 pasang ketat (*Primary Solid* + *Secondary Outline*) + tautan teks |
-| **Ikon & Diagram** | Teks ASCII (`<-`, `->`, `v`) & kotak placeholder | Vektor SVG asli (`vector` nodes) + diagram persegi panjang SMP nyata |
-| **Isi Layar & Kerapatan** | Terdapat ruang kosong besar & catatan meta-UX | 100% UI siap kirim dengan daftar sesi & daftar kelas realistis |
-| **Cakupan Layar** | 9 layar (5 Mobile + 4 Desktop) | 9 layar lengkap yang telah diaudit ulang (5 Mobile `390×844` + 4 Desktop `1440×960`) |
+| **Ikon & Diagram** | Teks ASCII (`<-`, `->`, `v`) & kotak placeholder | Logo resmi Tut Wuri Handayani, ikon vektor SVG proporsional, & diagram persegi panjang SMP nyata |
+| **Isi Layar & Kerapatan** | Terdapat ruang kosong besar & catatan meta-UX | 100% UI siap kirim: daftar sesi & kelas lengkap, grafik lingkaran hasil (`88/100`), instruksi *screenshot* guru |
+| **Cakupan Layar** | 9 layar (5 Mobile + 4 Desktop, termasuk Tugas Pengganti & Ragu) | 8 layar final teraudit (4 Mobile `390×844` + 4 Desktop `1440×960`, fokus penuh Ujian Ulang PG & Esai) |
