@@ -14,6 +14,65 @@ export interface FinalizeAttemptResult {
   hasEssay: boolean;
 }
 
+export interface AnswerSubmissionInput {
+  questionId: string;
+  selectedOptionKey?: "A" | "B" | "C" | "D" | null;
+  essayAnswer?: string | null;
+}
+
+/**
+ * Menyimpan jawaban sementara/akhir siswa ke AnswerItem dalam transaksi,
+ * hanya untuk questionId yang valid pada sesi terkait.
+ */
+export async function upsertAttemptAnswers(
+  attemptId: string,
+  sessionId: string,
+  answers: readonly AnswerSubmissionInput[]
+): Promise<void> {
+  if (answers.length === 0) return;
+
+  const validQuestions = await prisma.question.findMany({
+    where: {
+      sessionId,
+      id: { in: answers.map((a) => a.questionId) },
+    },
+    select: { id: true, type: true },
+  });
+
+  const typeByQuestionId = new Map(validQuestions.map((q) => [q.id, q.type]));
+
+  await prisma.$transaction(async (tx) => {
+    for (const item of answers) {
+      const qType = typeByQuestionId.get(item.questionId);
+      if (!qType) continue;
+
+      const selectedOptionKey =
+        qType === "MCQ" ? (item.selectedOptionKey ?? null) : null;
+      const essayAnswer =
+        qType === "ESSAY" ? (item.essayAnswer?.trimEnd() ?? null) : null;
+
+      await tx.answerItem.upsert({
+        where: {
+          attemptId_questionId: {
+            attemptId,
+            questionId: item.questionId,
+          },
+        },
+        create: {
+          attemptId,
+          questionId: item.questionId,
+          selectedOptionKey,
+          essayAnswer,
+        },
+        update: {
+          ...(item.selectedOptionKey !== undefined ? { selectedOptionKey } : {}),
+          ...(item.essayAnswer !== undefined ? { essayAnswer } : {}),
+        },
+      });
+    }
+  });
+}
+
 /**
  * Mengunci attempt ujian siswa secara idempoten, menilai seluruh butir PG otomatis,
  * dan langsung merilis skor akhir bila tidak ada soal esai.
