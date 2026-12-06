@@ -1,0 +1,228 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum TeacherRole {
+  OWNER
+  TEACHER
+}
+
+enum SessionMode {
+  SCHEDULED
+  TAKE_HOME
+}
+
+enum SessionStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+enum GradingPolicy {
+  MAX_KKM
+  AVERAGE
+  HIGHEST
+  LATEST
+}
+
+enum EnrollmentStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
+enum QuestionType {
+  MCQ
+  ESSAY
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  AUTO_SUBMITTED
+  GRADED
+}
+
+enum IntegrityEventType {
+  TAB_HIDDEN
+  WINDOW_BLUR
+}
+
+model Teacher {
+  id           String            @id @default(cuid())
+  name         String
+  email        String            @unique
+  passwordHash String            @map("password_hash")
+  role         TeacherRole       @default(TEACHER)
+  isActive     Boolean           @default(true) @map("is_active")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  subjects     Subject[]
+  sessions     RemedialSession[]
+
+  @@map("teachers")
+}
+
+model ClassGroup {
+  id           String    @id @default(cuid())
+  name         String    @unique
+  gradeLevel   Int       @map("grade_level")
+  academicYear String    @map("academic_year")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  students     Student[]
+
+  @@map("class_groups")
+}
+
+model Student {
+  id          String               @id @default(cuid())
+  classId     String               @map("class_id")
+  nis         String               @unique
+  fullName    String               @map("full_name")
+  pinHash     String               @map("pin_hash")
+  isActive    Boolean              @default(true) @map("is_active")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  classGroup  ClassGroup           @relation(fields: [classId], references: [id], onDelete: Restrict)
+  enrollments RemedialEnrollment[]
+
+  @@index([classId])
+  @@map("students")
+}
+
+model Subject {
+  id         String            @id @default(cuid())
+  teacherId  String            @map("teacher_id")
+  name       String
+  defaultKkm Int               @default(75) @map("default_kkm")
+  createdAt  DateTime          @default(now()) @map("created_at")
+  teacher    Teacher           @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  sessions   RemedialSession[]
+
+  @@unique([teacherId, name])
+  @@map("subjects")
+}
+
+model RemedialSession {
+  id                 String               @id @default(cuid())
+  teacherId          String               @map("teacher_id")
+  subjectId          String               @map("subject_id")
+  title              String
+  description        String?
+  mode               SessionMode          @default(SCHEDULED)
+  status             SessionStatus        @default(DRAFT)
+  kkm                Int                  @default(75)
+  gradingPolicy      GradingPolicy        @default(MAX_KKM) @map("grading_policy")
+  maxAttempts        Int                  @default(2) @map("max_attempts")
+  durationMinutes    Int?                 @map("duration_minutes")
+  startAt            DateTime?            @map("start_at")
+  endAt              DateTime?            @map("end_at")
+  accessToken        String?              @map("access_token")
+  shuffleQuestions   Boolean              @default(false) @map("shuffle_questions")
+  shuffleOptions     Boolean              @default(false) @map("shuffle_options")
+  trackTabSwitch     Boolean              @default(true) @map("track_tab_switch")
+  maxTabViolations   Int?                 @map("max_tab_violations")
+  showScoreToStudent Boolean              @default(true) @map("show_score_to_student")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+  teacher            Teacher              @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject            Subject              @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  questions          Question[]
+  enrollments        RemedialEnrollment[]
+
+  @@index([teacherId, status])
+  @@map("remedial_sessions")
+}
+
+model RemedialEnrollment {
+  id               String              @id @default(cuid())
+  sessionId        String              @map("session_id")
+  studentId        String              @map("student_id")
+  initialScore     Float?              @map("initial_score")
+  rawRemedialScore Float?              @map("raw_remedial_score")
+  finalScore       Float?              @map("final_score")
+  isPassed         Boolean             @default(false) @map("is_passed")
+  status           EnrollmentStatus    @default(NOT_STARTED)
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+  session          RemedialSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student          Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  attempts         SubmissionAttempt[]
+
+  @@unique([sessionId, studentId])
+  @@index([studentId, status])
+  @@map("remedial_enrollments")
+}
+
+model Question {
+  id               String       @id @default(cuid())
+  sessionId        String       @map("session_id")
+  orderIndex       Int          @map("order_index")
+  type             QuestionType @default(MCQ)
+  promptHtml       String       @map("prompt_html")
+  imageUrl         String?      @map("image_url")
+  optionsJson      Json?        @map("options_json")
+  correctOptionKey String?      @map("correct_option_key")
+  maxPoints        Int          @default(10) @map("max_points")
+  explanationText  String?      @map("explanation_text")
+  rubricNote       String?      @map("rubric_note")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  session          RemedialSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  answers          AnswerItem[]
+
+  @@index([sessionId, orderIndex])
+  @@map("questions")
+}
+
+model SubmissionAttempt {
+  id             String             @id @default(cuid())
+  enrollmentId   String             @map("enrollment_id")
+  attemptNumber  Int                @map("attempt_number")
+  status         AttemptStatus      @default(IN_PROGRESS)
+  startedAt      DateTime           @default(now()) @map("started_at")
+  submittedAt    DateTime?          @map("submitted_at")
+  mcqScore       Float              @default(0) @map("mcq_score")
+  essayScore     Float              @default(0) @map("essay_score")
+  computedScore  Float?             @map("computed_score")
+  tabSwitchCount Int                @default(0) @map("tab_switch_count")
+  enrollment     RemedialEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  answers        AnswerItem[]
+  integrityLogs  IntegrityLog[]
+
+  @@unique([enrollmentId, attemptNumber])
+  @@map("submission_attempts")
+}
+
+model AnswerItem {
+  id                String            @id @default(cuid())
+  attemptId         String            @map("attempt_id")
+  questionId        String            @map("question_id")
+  selectedOptionKey String?           @map("selected_option_key")
+  essayAnswer       String?           @map("essay_answer")
+  awardedPoints     Float?            @map("awarded_points")
+  graderNote        String?           @map("grader_note")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  attempt           SubmissionAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question          Question          @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@map("answer_items")
+}
+
+model IntegrityLog {
+  id         String             @id @default(cuid())
+  attemptId  String             @map("attempt_id")
+  eventType  IntegrityEventType @map("event_type")
+  occurredAt DateTime           @default(now()) @map("occurred_at")
+  attempt    SubmissionAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@map("integrity_logs")
+}
