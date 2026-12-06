@@ -1,17 +1,13 @@
 import { BrandHeader } from "@/components/brand-header";
 import { StudentLogoutButton } from "@/components/siswa/logout-button";
-import { StatusDot } from "@/components/ui/status-dot";
+import {
+  StudentDashboardTabs,
+  type StudentDashboardSessionItem,
+} from "@/components/siswa/student-dashboard-tabs";
 import { requireStudentPage } from "@/lib/auth-guards";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
-
-const ENROLLMENT_META = {
-  NOT_STARTED: { label: "Belum dikerjakan", tone: "ink" as const },
-  IN_PROGRESS: { label: "Sedang dikerjakan", tone: "warn" as const },
-  SUBMITTED: { label: "Menunggu nilai guru", tone: "neutral" as const },
-  GRADED: { label: "Nilai tersedia", tone: "pass" as const },
-};
 
 export default async function SiswaDashboardPage() {
   const student = await requireStudentPage();
@@ -26,17 +22,49 @@ export default async function SiswaDashboardPage() {
           title: true,
           mode: true,
           status: true,
+          kkm: true,
+          maxAttempts: true,
           durationMinutes: true,
-          subject: {
-            select: { name: true },
-          },
-          teacher: {
-            select: { name: true },
-          },
+          endAt: true,
+          accessToken: true,
+          showScoreToStudent: true,
+          subject: { select: { name: true } },
+          teacher: { select: { name: true } },
+          _count: { select: { questions: true } },
         },
+      },
+      _count: {
+        select: { attempts: true },
       },
     },
   });
+
+  const items: StudentDashboardSessionItem[] = enrollments
+    .filter((item) => item.session.status !== "DRAFT")
+    .map((item) => ({
+      enrollmentId: item.id,
+      enrollmentStatus: item.status,
+      isPassed: item.isPassed,
+      attemptsUsed: item._count.attempts,
+      rawRemedialScore: item.session.showScoreToStudent
+        ? item.rawRemedialScore
+        : null,
+      session: {
+        id: item.session.id,
+        title: item.session.title,
+        mode: item.session.mode,
+        status: item.session.status,
+        kkm: item.session.kkm,
+        maxAttempts: item.session.maxAttempts,
+        durationMinutes: item.session.durationMinutes,
+        endAtIso: item.session.endAt ? item.session.endAt.toISOString() : null,
+        requiresToken: Boolean(item.session.accessToken),
+        showScoreToStudent: item.session.showScoreToStudent,
+        subjectName: item.session.subject.name,
+        teacherName: item.session.teacher.name,
+        questionCount: item.session._count.questions,
+      },
+    }));
 
   return (
     <main className="flex flex-col gap-6">
@@ -55,51 +83,7 @@ export default async function SiswaDashboardPage() {
         <StudentLogoutButton />
       </header>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[17px] font-bold text-body">Jadwal remedial Anda</h2>
-
-        {enrollments.length === 0 ? (
-          <div className="bg-card border border-border rounded-xl p-5 flex flex-col gap-1.5">
-            <p className="text-[15px] font-semibold text-body">
-              Belum ada jadwal remedial aktif
-            </p>
-            <p className="text-[13px] text-muted leading-[1.5]">
-              Jika Anda dijadwalkan mengikuti ujian remedial, daftar mata pelajaran akan
-              tampil di halaman ini.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {enrollments.map((item) => {
-              const statusMeta = ENROLLMENT_META[item.status];
-              return (
-                <article
-                  key={item.id}
-                  className="bg-card border border-border rounded-xl p-4 flex flex-col gap-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[13px] font-semibold text-ink">
-                        {item.session.subject.name}
-                      </p>
-                      <h3 className="text-[16px] font-bold text-body mt-0.5">
-                        {item.session.title}
-                      </h3>
-                    </div>
-                    <StatusDot label={statusMeta.label} tone={statusMeta.tone} />
-                  </div>
-                  <p className="text-[13px] text-muted">
-                    Guru: {item.session.teacher.name}
-                    {item.session.durationMinutes
-                      ? ` · Durasi ${item.session.durationMinutes} menit`
-                      : ""}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <StudentDashboardTabs items={items} />
     </main>
   );
 }
