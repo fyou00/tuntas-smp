@@ -144,6 +144,9 @@ export default async function GuruDashboardPage() {
                   <th className="py-3.5 px-4 text-[13px] font-semibold text-muted">
                     Status
                   </th>
+                  <th className="py-3.5 px-4 text-[13px] font-semibold text-muted text-right">
+                    Aksi
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -155,7 +158,12 @@ export default async function GuruDashboardPage() {
                       className="border-b border-rule last:border-b-0 hover:bg-paper/60"
                     >
                       <td className="py-3.5 px-4 text-[14px] font-semibold text-body">
-                        {session.title}
+                        <Link
+                          href={`/guru/sesi/${session.id}`}
+                          className="hover:text-ink hover:underline"
+                        >
+                          {session.title}
+                        </Link>
                       </td>
                       <td className="py-3.5 px-4 text-[14px] text-body">
                         {session.subject.name}
@@ -174,6 +182,28 @@ export default async function GuruDashboardPage() {
                       </td>
                       <td className="py-3.5 px-4">
                         <StatusDot label={statusMeta.label} tone={statusMeta.tone} />
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="inline-flex items-center gap-3 text-[13px] font-semibold text-ink">
+                          <Link
+                            href={`/guru/sesi/${session.id}`}
+                            className="hover:underline"
+                          >
+                            Detail
+                          </Link>
+                          <Link
+                            href={`/guru/sesi/${session.id}/peserta`}
+                            className="hover:underline"
+                          >
+                            Peserta
+                          </Link>
+                          <Link
+                            href={`/guru/sesi/${session.id}/soal`}
+                            className="hover:underline"
+                          >
+                            Soal
+                          </Link>
+                        </div>
                       </td>
                     </tr>
                   );
