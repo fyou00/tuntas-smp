@@ -23,8 +23,8 @@
   --color-fail-bg: #fdecec;
   --color-fail-border: #efbaba;
 
-  --font-sans: var(--font-figtree), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, Menlo, monospace;
+  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 
 @layer base {
