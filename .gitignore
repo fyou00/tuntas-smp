@@ -10,3 +10,4 @@ build/
 .env.*.local
 *.log
 coverage/
+next-env.d.ts
